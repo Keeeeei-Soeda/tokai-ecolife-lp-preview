@@ -436,3 +436,179 @@ img.top3-card__img {
 .nobr {
   display: inline-block;
 }
+
+/* ============================================================
+ * PC版 右端固定の追従バナー（フローティングメニュー・5LP共通）
+ * ============================================================ */
+.float-menu {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 950;
+  pointer-events: none;
+}
+
+.float-menu__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.float-menu__row {
+  margin: 0;
+  padding: 0;
+}
+
+.float-menu__row--gap {
+  margin-top: 8px;
+}
+
+.float-menu__item {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  width: 268px;
+  min-height: 52px;
+  border-radius: 10px 0 0 10px;
+  text-decoration: none;
+  box-shadow: -2px 3px 12px rgba(15, 45, 30, 0.16);
+  transform: translateX(calc(100% - 60px));
+  transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.2s ease;
+  overflow: hidden;
+  border: 1px solid rgba(15, 45, 30, 0.12);
+  border-right: none;
+}
+
+.float-menu__item:hover,
+.float-menu__item:focus-visible {
+  transform: translateX(0);
+  box-shadow: -4px 6px 18px rgba(15, 45, 30, 0.24);
+  outline: none;
+}
+
+.float-menu__item:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: -2px;
+}
+
+.float-menu__tab {
+  width: 60px;
+  flex: 0 0 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  text-align: center;
+}
+
+.float-menu__icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.float-menu__icon svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.float-menu__short {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.float-menu__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 14px 6px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.float-menu__title {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.float-menu__sub {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+/* 1. 電話 */
+.float-menu__item--tel {
+  background: #0f6b47;
+  color: #ffffff;
+  border-color: #0b5236;
+}
+.float-menu__item--tel .float-menu__title {
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+.float-menu__item--tel:hover {
+  background: #0b593a;
+}
+
+/* 2. メール（オレンジCTA） */
+.float-menu__item--mail {
+  background: #ea6a1f;
+  color: #ffffff;
+  border-color: #cf5914;
+}
+.float-menu__item--mail:hover {
+  background: #d85d15;
+}
+
+/* 3. LINE */
+.float-menu__item--line {
+  background: #06c755;
+  color: #ffffff;
+  border-color: #05a847;
+}
+.float-menu__item--line:hover {
+  background: #05b34c;
+}
+
+/* 4〜8. 診断・メニュー項目 */
+.float-menu__item--menu {
+  background: #ffffff;
+  color: #1d2b24;
+  border-color: #cbdcd2;
+}
+.float-menu__item--menu .float-menu__sub {
+  color: #53665c;
+}
+.float-menu__item--menu:hover {
+  background: #f2f9f5;
+}
+.float-menu__item--menu.is-current {
+  background: #f4fbf7;
+  box-shadow: inset 4px 0 0 #0f6b47, -2px 3px 12px rgba(15, 45, 30, 0.16);
+}
+
+/* スマホ・狭い画面では非表示（下部固定バーを優先） */
+@media (max-width: 900px) {
+  .float-menu {
+    display: none;
+  }
+}
