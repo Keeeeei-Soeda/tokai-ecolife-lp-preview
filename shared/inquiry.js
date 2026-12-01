@@ -32,7 +32,7 @@
     contactRequired: "ご連絡先（メールまたは電話）を入力してください。",
     contactInvalid: "ご連絡先は、メールアドレスまたは電話番号の形式で入力してください。",
     nameRequired: "現地調査をご希望の場合は、お名前を入力してください。",
-    dateRequired: "現地調査をご希望の場合は、第1希望の日付と時間を選んでください。",
+    dateForSlot: (n) => `第${n}希望の日付を選んでください。`,
     dateRange: "希望日は、本日から1か月先までの日付を選んでください。",
     slotRequired: (n) => `第${n}希望の時間を選んでください。`,
     slotPast: (n) => `第${n}希望の時間は、すでに過ぎています。別の時間を選んでください。`,
@@ -108,13 +108,9 @@
     block.className = "survey-request";
     const rows = Array.from({ length: DATE_COUNT }, (_, i) => surveyRowHtml(i)).join("");
     block.innerHTML = `
-      <legend class="survey-request__legend">現地調査のご希望（任意）</legend>
-      <label class="survey-request__toggle">
-        <input type="checkbox" name="wantsSurvey">
-        <span>現地調査を希望する</span>
-      </label>
-      <div class="survey-request__panel" hidden>
-        <p class="tiny">ご都合のよい日時を3つまで選べます（第1希望だけでも大丈夫です）。本日から1か月先までの、9:00〜18:00の30分枠から選べます。希望に合わない場合は、こちらからご連絡して調整します。</p>
+      <legend class="survey-request__legend">現地調査のご希望日時（任意）</legend>
+      <div class="survey-request__panel">
+        <p class="tiny">現地調査をご希望の方は、ご都合のよい日時を3つまで選べます（第1希望だけでも大丈夫です）。本日から1か月先までの、9:00〜18:00の30分枠から選べます。希望に合わない場合は、こちらからご連絡して調整します。</p>
         ${rows}
       </div>`;
     return block;
@@ -131,7 +127,6 @@
 
   const submitButton = form.querySelector('button[type="submit"]');
   const surveyBlock = buildSurveyBlock();
-  const surveyToggle = surveyBlock.querySelector('input[name="wantsSurvey"]');
   const surveyPanel = surveyBlock.querySelector(".survey-request__panel");
 
   const privacy = document.createElement("p");
@@ -178,11 +173,6 @@
   }
 
   // ---- 表示の切り替え --------------------------------------------------------
-
-  surveyToggle.addEventListener("change", () => {
-    surveyPanel.hidden = !surveyToggle.checked;
-    if (surveyToggle.checked) form.elements.date1.focus({ preventScroll: true });
-  });
 
   surveyPanel.addEventListener("input", (event) => {
     const input = event.target;
@@ -246,8 +236,12 @@
     const nowMinute = jstNowMinute();
     for (let n = 1; n <= DATE_COUNT; n++) {
       const date = form.elements[`date${n}`].value;
-      if (!date) continue;
       const slot = form.elements[`slot${n}`].value;
+      if (!date) {
+        // 時間だけ選んで日付が空の行は、入れ忘れとして知らせる
+        if (slot) return { error: MESSAGES.dateForSlot(n), field: form.elements[`date${n}`] };
+        continue;
+      }
       if (!slot) return { error: MESSAGES.slotRequired(n), field: form.elements[`slot${n}`] };
       const found = SLOTS.find((s) => s.start === slot);
       if (date === today && found.startMinute <= nowMinute) {
@@ -263,20 +257,19 @@
     const name = form.elements.name.value.trim();
     const contact = normalizeContact(form.elements.contact.value.trim());
     const message = form.elements.message.value.trim();
-    const wantsSurvey = surveyToggle.checked;
 
     if (!contact) return { error: MESSAGES.contactRequired, field: form.elements.contact };
     if (!looksLikeEmail(contact) && !looksLikePhone(contact)) {
       return { error: MESSAGES.contactInvalid, field: form.elements.contact };
     }
 
-    let dates = [];
+    // 希望日時の欄は最初から表示している。日付を1つでも選んだら、現地調査の希望として扱う
+    const read = readSurveyDates();
+    if (read.error) return read;
+    const dates = read.dates;
+    const wantsSurvey = dates.length > 0;
     if (wantsSurvey) {
       if (!name) return { error: MESSAGES.nameRequired, field: form.elements.name };
-      const read = readSurveyDates();
-      if (read.error) return read;
-      dates = read.dates;
-      if (dates.length === 0) return { error: MESSAGES.dateRequired, field: form.elements.date1 };
       const today = jstDateText(0);
       if (dates.some((d) => d.date < today || d.date > maxDate)) {
         return { error: MESSAGES.dateRange, field: form.elements.date1 };
@@ -332,7 +325,6 @@
 
   function resetForm() {
     form.reset();
-    surveyPanel.hidden = true;
     surveyPanel.querySelectorAll("[data-weekday-for]").forEach((el) => (el.textContent = ""));
     for (let n = 1; n <= DATE_COUNT; n++) refreshSlotOptions(n);
   }

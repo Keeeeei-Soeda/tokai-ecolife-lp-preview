@@ -19,29 +19,9 @@
   font-weight: 700;
 }
 
-.contact-dummy .survey-request__toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-
-.contact-dummy .survey-request__toggle input {
-  width: 22px;
-  min-height: 0;
-  height: 22px;
-  padding: 0;
-  flex: none;
-  accent-color: var(--glass, #2e6b73);
-}
-
 .survey-request__panel {
   display: grid;
   gap: 12px;
-}
-
-.survey-request__panel[hidden] {
-  display: none;
 }
 
 .survey-request__row {
@@ -97,4 +77,14 @@
 #contact-msg a {
   color: inherit;
   text-decoration: underline;
+}
+
+/* フォームの枠が、直前の要素（会社情報・電話案内）に接しないよう、余白をあける */
+.company-box {
+  margin-top: 48px;
+}
+
+.final-phone + .contact-form-box,
+.company-box + .contact-form-box {
+  margin-top: 40px;
 }
