@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../shared/shared.css?v=20261125">
   <link rel="stylesheet" href="../shared/design.css?v=20261121-img1">
+  <link rel="stylesheet" href="../shared/inquiry.css?v=20261201">
 </head>
 <body class="lp-a">
   <div class="preview-banner" role="status">
@@ -534,7 +535,7 @@
         <div class="contact-form-box" id="contact-form">
           <h3>フォームで受け取る（仮）</h3>
           <p class="tiny">本番接続前のUI確認用です。送信はしません。</p>
-          <form id="contact-dummy" class="contact-dummy">
+          <form id="contact-dummy" class="contact-dummy" data-lp="LP-A">
             <label>お名前 <input class="input" type="text" name="name" autocomplete="name"></label>
             <label>メールまたは電話 <input class="input" type="text" name="contact" autocomplete="email"></label>
             <label>ご相談内容 <textarea class="input" name="message" rows="3"></textarea></label>
@@ -558,6 +559,8 @@
 
   <script src="../shared/ui.js?v=20261105"></script>
   <script src="../shared/floating-menu.js?v=20261125"></script>
+  <script src="../shared/inquiry-config.js?v=20261201"></script>
+  <script src="../shared/inquiry.js?v=20261201"></script>
   <script src="./assets/js/main.js"></script>
 </body>
 </html>

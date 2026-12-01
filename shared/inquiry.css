@@ -1,0 +1,100 @@
+/*
+ * 問い合わせフォームの追加部分（現地調査の希望日など）。全LP共通。
+ * 色・角丸は各LPのCSS変数を使う（無い場合の値は共通の既定値）。
+ * 各LPの「.contact-dummy input { width:100%; min-height:52px }」より強い指定にしてある。
+ */
+
+.survey-request {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line, #d9dfdd);
+  border-radius: var(--radius, 14px);
+  display: grid;
+  gap: 12px;
+}
+
+.survey-request__legend {
+  padding: 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.contact-dummy .survey-request__toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.contact-dummy .survey-request__toggle input {
+  width: 22px;
+  min-height: 0;
+  height: 22px;
+  padding: 0;
+  flex: none;
+  accent-color: var(--glass, #2e6b73);
+}
+
+.survey-request__panel {
+  display: grid;
+  gap: 12px;
+}
+
+.survey-request__panel[hidden] {
+  display: none;
+}
+
+.survey-request__row {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 10px;
+  align-items: center;
+}
+
+.survey-request__rank {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.survey-request__weekday {
+  grid-column: 2 / -1;
+  color: var(--muted, #5b6670);
+  font-size: 14px;
+}
+
+.survey-request__weekday:empty {
+  display: none;
+}
+
+/* スマホ幅：日付と時間帯は縦に並べる（横並びだと文字が欠ける） */
+@media (max-width: 560px) {
+  .survey-request__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .survey-request__weekday {
+    grid-column: auto;
+  }
+}
+
+.inquiry-note {
+  margin: 0;
+  color: var(--muted, #5b6670);
+}
+
+/* スパム対策の隠し欄：人には見えず、読み上げにも出ない */
+.inquiry-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+#contact-msg.is-error {
+  color: var(--danger, #b42318);
+}
+
+#contact-msg a {
+  color: inherit;
+  text-decoration: underline;
+}

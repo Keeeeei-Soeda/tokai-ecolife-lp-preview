@@ -12,6 +12,7 @@
   <!-- 共通CSSを先に読み込み、LP-B専用CSSで上書きする -->
   <link rel="stylesheet" href="../shared/shared.css?v=20261125">
   <link rel="stylesheet" href="./assets/css/style.css">
+  <link rel="stylesheet" href="../shared/inquiry.css?v=20261201">
 </head>
 <body>
   <div class="preview-banner" role="status">仮ページ（LP-B 入替版 プレビュー）／本番未公開・検索非表示</div>
@@ -464,7 +465,7 @@
         <div class="contact-form-box" id="contact-form">
           <h3>フォームで受け取る（仮）</h3>
           <p class="tiny">本番接続前のUI確認用です。送信はしません。</p>
-          <form id="contact-dummy" class="contact-dummy">
+          <form id="contact-dummy" class="contact-dummy" data-lp="LP-B（入替）">
             <div class="field">
               <label for="c-name">お名前</label>
               <input id="c-name" class="input" type="text" name="name" autocomplete="name">
@@ -498,6 +499,8 @@
   <script src="../shared/track.js"></script>
   <script src="../shared/top3.js"></script>
   <script src="../shared/floating-menu.js?v=20261125"></script>
+  <script src="../shared/inquiry-config.js?v=20261201"></script>
+  <script src="../shared/inquiry.js?v=20261201"></script>
   <script src="./assets/js/main.js"></script>
   <script src="./assets/js/ui.js"></script>
 </body>
