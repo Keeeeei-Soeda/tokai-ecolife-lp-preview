@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>予定管理（モック）｜東海エコライフ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f3f0e8;
+      --bg-2: #e7efe6;
+      --ink: #1c2a22;
+      --muted: #5d6b62;
+      --line: #cfd8d1;
+      --card: #fffcf6;
+      --green: #1f6b45;
+      --green-deep: #134830;
+      --accent: #c45c26;
+      --cal: #2f5d8c;
+      --ok: #1f6b45;
+      --warn: #a15c12;
+      --block: #8a3b3b;
+      --shadow: 0 18px 40px rgba(28, 42, 34, 0.08);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "IBM Plex Sans JP", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #d9eadc 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #f0dcc8 0%, transparent 50%),
+        linear-gradient(180deg, var(--bg), var(--bg-2));
+    }
+
+    .shell { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 18px 28px; border-bottom: 1px solid rgba(28,42,34,.08);
+      backdrop-filter: blur(8px); background: rgba(255,252,246,.7);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand strong {
+      font-family: "DM Sans", sans-serif; letter-spacing: .02em;
+      font-size: 1.15rem; color: var(--green-deep);
+    }
+    .brand span { color: var(--muted); font-size: .85rem; }
+    .mock-badge {
+      font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--accent); border: 1px solid rgba(196,92,38,.35);
+      background: rgba(196,92,38,.08); padding: 4px 8px; border-radius: 999px;
+    }
+    .nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    .nav button {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 8px 12px; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 500;
+    }
+    .nav button.active { background: var(--green); color: #fff; }
+    .nav button:hover:not(.active) { background: rgba(31,107,69,.08); color: var(--ink); }
+
+    .main { padding: 28px; max-width: 1180px; margin: 0 auto; width: 100%; }
+    .view { display: none; animation: in .25s ease; }
+    .view.active { display: block; }
+    @keyframes in { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: none;} }
+
+    h1 { font-size: 1.55rem; margin: 0 0 8px; letter-spacing: -.02em; }
+    .lead { color: var(--muted); margin: 0 0 22px; line-height: 1.6; max-width: 52rem; }
+    .grid { display: grid; gap: 16px; }
+    .grid.stats { grid-template-columns: repeat(3, 1fr); }
+    .grid.two { grid-template-columns: 1.2fr .8fr; }
+    .grid.form { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 900px) {
+      .grid.stats, .grid.two, .grid.form { grid-template-columns: 1fr; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+    }
+
+    .card {
+      background: var(--card); border: 1px solid rgba(28,42,34,.08);
+      border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    .stat-num {
+      font-family: "DM Sans", sans-serif; font-size: 2rem; font-weight: 700;
+      color: var(--green-deep); line-height: 1;
+    }
+    .stat-label { margin-top: 8px; color: var(--muted); font-size: .9rem; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600;
+    }
+    .pill.ok { background: rgba(31,107,69,.12); color: var(--ok); }
+    .pill.warn { background: rgba(161,92,18,.12); color: var(--warn); }
+    .pill.block { background: rgba(138,59,59,.12); color: var(--block); }
+    .pill.cal { background: rgba(47,93,140,.12); color: var(--cal); }
+
+    label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%; border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px 12px; font: inherit; background: #fff; color: var(--ink);
+    }
+    .field { margin-bottom: 14px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: 0; border-radius: 999px; padding: 10px 16px; font: inherit; font-weight: 600;
+      cursor: pointer; background: var(--green); color: #fff;
+    }
+    .btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+    .btn.ghost { background: transparent; color: var(--green-deep); border: 1px dashed rgba(31,107,69,.35); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: .78rem; letter-spacing: .04em; }
+
+    /* Login */
+    .login-wrap {
+      min-height: 100vh; display: grid; place-items: center; padding: 24px;
+      background:
+        linear-gradient(135deg, rgba(31,107,69,.12), transparent 40%),
+        linear-gradient(180deg, #1c2a22, #24352c);
+    }
+    .login-card {
+      width: min(420px, 100%); background: var(--card); border-radius: 24px;
+      padding: 32px; box-shadow: var(--shadow);
+    }
+    .login-card h1 { font-size: 1.4rem; }
+    .login-card p { color: var(--muted); line-height: 1.6; }
+    .google-btn {
+      width: 100%; margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 10px;
+      background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
+      padding: 12px 16px; font: inherit; font-weight: 600; cursor: pointer;
+    }
+
+    /* Calendar week */
+    .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; }
+    .week {
+      display: grid; grid-template-columns: 56px repeat(5, 1fr); gap: 4px;
+      overflow-x: auto;
+    }
+    .week .h {
+      font-size: .75rem; color: var(--muted); text-align: center; padding: 6px 0; font-weight: 600;
+    }
+    .slot-lab { font-size: .7rem; color: var(--muted); padding-top: 8px; }
+    .cell {
+      min-height: 42px; border-radius: 10px; border: 1px solid transparent;
+      background: rgba(31,107,69,.05); font-size: .68rem; padding: 4px 6px; line-height: 1.3;
+      cursor: pointer; user-select: none;
+    }
+    .cell.open { background: rgba(31,107,69,.1); border-color: rgba(31,107,69,.22); color: var(--green-deep); }
+    .cell.busy { background: rgba(47,93,140,.14); border-color: rgba(47,93,140,.25); color: var(--cal); cursor: default; }
+    .cell.hope { background: rgba(196,92,38,.12); border-color: rgba(196,92,38,.28); color: var(--accent); cursor: default; }
+    .cell.done { background: rgba(31,107,69,.16); border-color: rgba(31,107,69,.3); color: var(--green-deep); font-weight: 600; cursor: default; }
+    .cell.off { background: rgba(138,59,59,.1); border-color: rgba(138,59,59,.25); color: var(--block); }
+    .cell:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+    .mode-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 12px; padding: 10px 12px; border-radius: 12px;
+      background: rgba(28,42,34,.04);
+    }
+    .mode-bar strong { font-size: .85rem; }
+    .avatar {
+      width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center;
+      font-size: .7rem; font-weight: 700; color: #fff; background: var(--green);
+    }
+    .avatar.b { background: var(--cal); }
+    .avatar.c { background: var(--accent); }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; color: var(--muted); font-size: .8rem; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
+    .note {
+      margin-top: 18px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(28,42,34,.04); color: var(--muted); font-size: .85rem; line-height: 1.55;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- LOGIN -->
+  <div id="login" class="login-wrap">
+    <div class="login-card">
+      <div class="mock-badge">Local Mock</div>
+      <h1 style="margin-top:14px">予定管理画面</h1>
+      <p>現地調査の受付設定と Googleカレンダー連携用の社内ツールです。許可された Google アカウントのみ入れます。</p>
+      <button class="google-btn" type="button" id="btnLogin">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.9 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34.2 6.1 29.4 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.5-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34.2 6.1 29.4 4 24 4 16.3 4 9.6 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 10-2 13.6-5.2l-6.3-5.2C29.3 35.9 26.8 37 24 37c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.4 39.6 16.1 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-1.1 3.2-3.5 5.7-6.6 7.1l.1.1 6.3 5.2C36.9 41.8 44 36 44 24c0-1.3-.1-2.5-.4-3.5z"/></svg>
+        Googleで続行
+      </button>
+      <p class="note" style="margin-top:16px">モックのため、押すとそのまま管理画面に入ります。実装時は許可リスト外を拒否します。</p>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" class="shell hidden">
+    <header class="topbar">
+      <div class="brand">
+        <strong>Schedule Admin</strong>
+        <span>東海エコライフ｜現地調査</span>
+        <span class="mock-badge">Mock</span>
+      </div>
+      <nav class="nav" id="nav">
+        <button type="button" data-view="home" class="active">ホーム</button>
+        <button type="button" data-view="settings">受付設定</button>
+        <button type="button" data-view="holidays">休業日</button>
+        <button type="button" data-view="calendar">カレンダー</button>
+        <button type="button" data-view="inq">問い合わせ</button>
+        <button type="button" data-view="staff">担当者</button>
+      </nav>
+      <button class="btn secondary" type="button" id="btnLogout">ログアウト</button>
+    </header>
+
+    <main class="main">
+      <!-- HOME -->
+      <section class="view active" id="view-home">
+        <h1>ホーム</h1>
+        <p class="lead">受付設定の要約と、今週の予定連携状況です。顧客向けの即時予約確定はせず、希望受付→担当確定の流れを保ちます。</p>
+        <div class="grid stats">
+          <div class="card"><div class="stat-num">3</div><div class="stat-label">未対応の希望あり問い合わせ</div></div>
+          <div class="card"><div class="stat-num">5</div><div class="stat-label">今週の確定・仮押さえ</div></div>
+          <div class="card">
+            <div class="row" style="justify-content:space-between">
+              <div>
+                <div class="stat-num" style="font-size:1.35rem">連携中</div>
+                <div class="stat-label">Googleカレンダー</div>
+              </div>
+              <span class="pill ok">読取・書込 OK</span>
+            </div>
+          </div>
+        </div>
+        <div class="grid two" style="margin-top:16px">
+          <div class="card">
+            <h2>いまの受付ルール</h2>
+            <table>
+              <tr><th>項目</th><th>値</th></tr>
+              <tr><td>受付時間</td><td>9:00〜18:00</td></tr>
+              <tr><td>枠の長さ</td><td>30分</td></tr>
+              <tr><td>受付可能期間</td><td>本日から1か月</td></tr>
+              <tr><td>最短予約</td><td>2日前まで</td></tr>
+              <tr><td>土日祝</td><td>平日と同じ（受付する）</td></tr>
+            </table>
+          </div>
+          <div class="card">
+            <h2>連携カレンダー</h2>
+            <p style="margin:0 0 10px;color:var(--muted);line-height:1.55">スマートハウス共有（例）<br><code style="font-size:.8rem">smarthouse@tokai-ecolife…</code></p>
+            <span class="pill cal">担当者別カレンダー（最大5）</span>
+            <p class="note">今回35hスコープに担当者別連携を含めます。空きは「誰か空いていれば希望可」。確定時に担当を選びます。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings">
+        <h1>受付設定</h1>
+        <p class="lead">ここを変えると、LPフォームの選択肢に反映されます（開発者のコード修正は不要）。</p>
+        <div class="card">
+          <div class="grid form">
+            <div class="field"><label>受付開始</label><input type="time" value="09:00" /></div>
+            <div class="field"><label>受付終了</label><input type="time" value="18:00" /></div>
+            <div class="field">
+              <label>枠の長さ</label>
+              <select><option selected>30分</option><option>60分</option></select>
+            </div>
+            <div class="field">
+              <label>何日先まで受付</label>
+              <select><option selected>1か月</option><option>2か月</option><option>3か月</option></select>
+            </div>
+            <div class="field">
+              <label>最短何日前まで</label>
+              <select><option>当日可</option><option selected>2日前まで</option><option>3日前まで</option></select>
+            </div>
+            <div class="field">
+              <label>土日祝の受付</label>
+              <select><option selected>平日と同じ（受付する）</option><option>受け付けない</option></select>
+            </div>
+            <div class="field">
+              <label>昼休みブロック</label>
+              <select><option selected>なし</option><option>12:00〜13:00</option></select>
+            </div>
+            <div class="field">
+              <label>第1〜第3希望の上限</label>
+              <input value="3（固定）" disabled />
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn" type="button">保存する</button>
+            <button class="btn secondary" type="button">プレビューで確認</button>
+          </div>
+          <p class="note">保存しても、このモックでは反映しません。実装時は設定API → LPフォーム／受け取り側検証までつなぎます。</p>
+        </div>
+      </section>
+
+      <!-- HOLIDAYS -->
+      <section class="view" id="view-holidays">
+        <h1>休業日・ブロック</h1>
+        <p class="lead">終日休業と、特定枠の停止を登録します。Googleカレンダーの予定がある枠も自動で不可になります。</p>
+        <div class="grid two">
+          <div class="card">
+            <h2>追加</h2>
+            <div class="field"><label>日付</label><input type="date" value="2026-12-29" /></div>
+            <div class="field">
+              <label>種別</label>
+              <select><option>終日休業</option><option>時間ブロック</option></select>
+            </div>
+            <div class="field"><label>メモ</label><input placeholder="年末休業 など" value="年末年始（仮）" /></div>
+            <button class="btn" type="button">追加</button>
+          </div>
+          <div class="card">
+            <h2>登録済み</h2>
+            <table>
+              <tr><th>日付</th><th>内容</th><th></th></tr>
+              <tr><td>2026-12-29</td><td><span class="pill block">終日</span> 年末年始（仮）</td><td><button class="btn ghost" type="button">削除</button></td></tr>
+              <tr><td>2026-12-30</td><td><span class="pill block">終日</span> 年末年始（仮）</td><td><button class="btn ghost" type="button">削除</button></td></tr>
+              <tr><td>2026-12-11</td><td><span class="pill warn">13:00–15:00</span> 社内会議</td><td><button class="btn ghost" type="button">削除</button></td></tr>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section class="view" id="view-calendar">
+        <h1>カレンダー</h1>
+        <p class="lead">空き枠をクリックすると「受付可 ⇔ 受付不可」を切り替えできます。GCalの予定がある枠・確定枠は自動で不可です。</p>
+        <div class="card">
+          <div class="mode-bar">
+            <strong>編集モード：</strong>
+            <span class="pill ok">空き枠クリックで受付可／不可</span>
+            <span style="color:var(--muted);font-size:.82rem">（モック：空の枠と「手動オフ」の枠だけ反応します）</span>
+          </div>
+          <div class="cal-head">
+            <strong>2026年12月8日週</strong>
+            <div class="row">
+              <button class="btn secondary" type="button">前週</button>
+              <button class="btn secondary" type="button">今日</button>
+              <button class="btn secondary" type="button">翌週</button>
+            </div>
+          </div>
+          <div class="week" id="weekGrid">
+            <div></div>
+            <div class="h">月 8</div><div class="h">火 9</div><div class="h">水 10</div><div class="h">木 11</div><div class="h">金 12</div>
+
+            <div class="slot-lab">09:00</div>
+            <div class="cell open" data-toggle="1" title="クリックで受付不可に">受付可</div>
+            <div class="cell busy">GCal<br>移動</div>
+            <div class="cell hope">希望<br>山田</div>
+            <div class="cell open" data-toggle="1" title="クリックで受付不可に">受付可</div>
+            <div class="cell done">確定<br>佐藤</div>
+
+            <div class="slot-lab">10:00</div>
+            <div class="cell open" data-toggle="1">受付可</div>
+            <div class="cell open" data-toggle="1">受付可</div>
+            <div class="cell open" data-toggle="1">受付可</div>
+            <div class="cell off" data-toggle="1" title="クリックで受付可に戻す">手動オフ</div>
+            <div class="cell open" data-toggle="1">受付可</div>
+
+            <div class="slot-lab">13:00</div>
+            <div class="cell busy">GCal<br>打合せ</div>
+            <div class="cell open" data-toggle="1">受付可</div>
+            <div class="cell hope">希望<br>鈴木</div>
+            <div class="cell off" data-toggle="1">手動オフ</div>
+            <div class="cell open" data-toggle="1">受付可</div>
+
+            <div class="slot-lab">15:00</div>
+            <div class="cell open" data-toggle="1">受付可</div>
+            <div class="cell done">仮<br>高橋</div>
+            <div class="cell open" data-toggle="1">受付可</div>
+            <div class="cell open" data-toggle="1">受付可</div>
+            <div class="cell busy">GCal<br>現場</div>
+          </div>
+          <div class="legend">
+            <span><i style="background:rgba(31,107,69,.45)"></i>受付可（クリックで不可）</span>
+            <span><i style="background:rgba(138,59,59,.45)"></i>手動オフ（クリックで可）</span>
+            <span><i style="background:rgba(47,93,140,.5)"></i>Google予定（自動不可）</span>
+            <span><i style="background:rgba(196,92,38,.55)"></i>お客様の希望</span>
+            <span><i style="background:rgba(31,107,69,.55)"></i>仮／確定</span>
+          </div>
+          <p class="note">LPフォームには「受付可」の枠だけ出ます。終日オフは「休業日」タブ、またはその日の枠をまとめてオフにする想定です。</p>
+        </div>
+      </section>
+
+      <!-- STAFF FUTURE -->
+      <section class="view" id="view-staff">
+        <h1>担当者別カレンダー</h1>
+        <p class="lead">各自の Googleカレンダーを接続し、空き時間を合成します（今回35hに含む・最大5名）。フォームには担当名は出さず、空いている枠だけ選べます。</p>
+        <div class="grid two">
+          <div class="card">
+            <h2>接続イメージ</h2>
+            <table>
+              <tr><th>担当</th><th>カレンダー</th><th>状態</th></tr>
+              <tr>
+                <td><span class="avatar">藤</span> 藤野</td>
+                <td>個人カレンダー</td>
+                <td><span class="pill ok">接続済</span></td>
+              </tr>
+              <tr>
+                <td><span class="avatar b">松</span> 松田</td>
+                <td>個人カレンダー</td>
+                <td><span class="pill ok">接続済</span></td>
+              </tr>
+              <tr>
+                <td><span class="avatar c">川</span> 川口</td>
+                <td>—</td>
+                <td><span class="pill warn">未接続</span></td>
+              </tr>
+            </table>
+            <button class="btn secondary" type="button" style="margin-top:12px">Googleカレンダーを接続</button>
+          </div>
+          <div class="card">
+            <h2>空きの見え方</h2>
+            <p style="margin:0 0 12px;color:var(--muted);line-height:1.55">管理画面では枠ごとに空いている担当が並びます。確定時に誰のカレンダーへ書くかを選びます。</p>
+            <table>
+              <tr><th>枠</th><th>空き</th></tr>
+              <tr><td>12/10 09:00</td><td>藤野・松田</td></tr>
+              <tr><td>12/10 10:00</td><td>松田のみ</td></tr>
+              <tr><td>12/10 13:00</td><td>なし（全員予定あり）</td></tr>
+            </table>
+            <p class="note">フォームは和集合のみ（担当名は出さない）。全体を塞ぐ手動オフも使えます。お客様が担当を指名するUIは今回対象外です。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- INQUIRIES -->
+      <section class="view" id="view-inq">
+        <h1>問い合わせ（希望日時）</h1>
+        <p class="lead">台帳の希望を確認し、空いている枠を Googleカレンダーへ仮押さえ／確定します。</p>
+        <div class="card">
+          <table>
+            <thead>
+              <tr>
+                <th>受付</th><th>お客様</th><th>希望</th><th>状況</th><th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>SH-241204-01<br><span style="color:var(--muted);font-size:.8rem">LP-A</span></td>
+                <td>山田 太郎<br><span style="color:var(--muted);font-size:.8rem">090-0000-0000</span></td>
+                <td>
+                  ① 12/10 09:00<br>
+                  ② 12/11 13:00<br>
+                  ③ 12/12 15:00
+                </td>
+                <td><span class="pill warn">未対応</span></td>
+                <td>
+                  <div class="row">
+                    <button class="btn" type="button">①で確定</button>
+                    <button class="btn secondary" type="button">仮押さえ</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td>SH-241203-08<br><span style="color:var(--muted);font-size:.8rem">LP-C</span></td>
+                <td>鈴木 花子<br><span style="color:var(--muted);font-size:.8rem">mail@example.com</span></td>
+                <td>① 12/10 13:00</td>
+                <td><span class="pill ok">仮押さえ済</span></td>
+                <td><button class="btn" type="button">確定に変更</button></td>
+              </tr>
+              <tr>
+                <td>SH-241202-03<br><span style="color:var(--muted);font-size:.8rem">LP-B</span></td>
+                <td>佐藤 一郎<br><span style="color:var(--muted);font-size:.8rem">080-1111-2222</span></td>
+                <td>① 12/12 09:00</td>
+                <td><span class="pill ok">確定</span></td>
+                <td><button class="btn secondary" type="button">キャンセル</button></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="note">確定するとカレンダーに「現地調査｜氏名」を作成し、その枠はフォームで選べなくなります。即時のお客様向け確定予約画面は作りません。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const login = document.getElementById("login");
+    const app = document.getElementById("app");
+    document.getElementById("btnLogin").addEventListener("click", () => {
+      login.classList.add("hidden");
+      app.classList.remove("hidden");
+    });
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      app.classList.add("hidden");
+      login.classList.remove("hidden");
+    });
+    document.querySelectorAll("#nav button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#nav button").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("view-" + btn.dataset.view).classList.add("active");
+      });
+    });
+
+    document.getElementById("weekGrid").addEventListener("click", (e) => {
+      const cell = e.target.closest(".cell[data-toggle]");
+      if (!cell) return;
+      if (cell.classList.contains("open")) {
+        cell.classList.remove("open");
+        cell.classList.add("off");
+        cell.textContent = "手動オフ";
+        cell.title = "クリックで受付可に戻す";
+      } else if (cell.classList.contains("off")) {
+        cell.classList.remove("off");
+        cell.classList.add("open");
+        cell.textContent = "受付可";
+        cell.title = "クリックで受付不可に";
+      }
+    });
+  </script>
+</body>
+</html>
