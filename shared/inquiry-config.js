@@ -7,9 +7,11 @@
  */
 window.INQUIRY_CONFIG = {
   endpoint: "https://script.google.com/macros/s/AKfycbxAAcFev9ixXc5UKHRcwsmLViRe0oKpWqxNF6t6bkVe6YP97jddXaDpFTvbUfIEk5mwbg/exec",
+  // 予定管理の空き枠API（失敗時は下の固定枠にフォールバック）
+  scheduleSlotsUrl: "https://script.google.com/macros/s/AKfycbwvBy1heDxfWYudyc-VtXMximm_9E0_SKENPSzqfI9C0M6cGnf-yJJPnCkZ3x_ZioLx/exec?api=open-slots",
   phone: "042-652-9777",
   phoneHref: "tel:0426529777",
-  // 現地調査の希望枠：9:00〜18:00を30分ごと、本日から1か月先まで（受け取り側 Code.js と同じにする）
+  // フォールバック用：空きAPIが取れないときの固定枠
   openHour: 9,
   closeHour: 18,
   slotMinutes: 30,

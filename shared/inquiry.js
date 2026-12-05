@@ -17,13 +17,15 @@
 
   const config = Object.assign(
     {
-      endpoint: "", phone: "", phoneHref: "", privacyNote: "", timeoutMs: 20000,
+      endpoint: "", scheduleSlotsUrl: "", phone: "", phoneHref: "", privacyNote: "", timeoutMs: 20000,
       // 希望できる枠（受け取り側 Code.js の INQ_OPEN_MINUTE などと同じにする）
       openHour: 9, closeHour: 18, slotMinutes: 30, maxMonthsAhead: 1,
     },
     window.INQUIRY_CONFIG
   );
   const isLive = Boolean(config.endpoint);
+  /** @type {Map<string, Set<string>>|null} date -> 受付可の開始時刻 */
+  let openByDate = null;
 
   const DATE_COUNT = 3;
   const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -140,27 +142,66 @@
   const contactInput = form.elements.contact;
   if (contactInput) contactInput.placeholder = "メールアドレスまたは電話番号（必須）";
 
-  // 日付の選べる範囲：今日（今日の最後の枠が過ぎていれば明日）〜1か月先
-  const minDate = jstDateText(jstNowMinute() >= LAST_SLOT_START ? 1 : 0);
-  const maxDate = addMonths(jstDateText(0), config.maxMonthsAhead);
-  for (let n = 1; n <= DATE_COUNT; n++) {
-    const input = form.elements[`date${n}`];
-    input.min = minDate;
-    input.max = maxDate;
+  // 日付の選べる範囲：今日（今日の最後の枠が過ぎていれば明日）〜1か月先（API取得後に上書き可）
+  let minDate = jstDateText(jstNowMinute() >= LAST_SLOT_START ? 1 : 0);
+  let maxDate = addMonths(jstDateText(0), config.maxMonthsAhead);
+  function applyDateBounds() {
+    for (let n = 1; n <= DATE_COUNT; n++) {
+      const input = form.elements[`date${n}`];
+      input.min = minDate;
+      input.max = maxDate;
+    }
   }
+  applyDateBounds();
 
-  /** 選んだ日が今日なら、すでに過ぎた枠は選べないようにする */
+  /** 選んだ日の受付可枠だけ有効にする（APIが無ければ、今日の過去枠だけ無効） */
   function refreshSlotOptions(n) {
     const date = form.elements[`date${n}`].value;
     const select = form.elements[`slot${n}`];
     const isToday = date === jstDateText(0);
     const nowMinute = jstNowMinute();
+    const allowed = openByDate && date ? openByDate.get(date) : null;
     SLOTS.forEach((slot, index) => {
-      select.options[index + 1].disabled = isToday && slot.startMinute <= nowMinute;
+      let disabled = false;
+      if (allowed) disabled = !allowed.has(slot.start);
+      else if (isToday && slot.startMinute <= nowMinute) disabled = true;
+      select.options[index + 1].disabled = disabled;
     });
     if (select.selectedOptions[0]?.disabled) select.value = "";
+    if (allowed) return allowed.size === 0;
     return isToday && SLOTS.every((slot) => slot.startMinute <= nowMinute);
   }
+
+  async function loadScheduleSlots() {
+    if (!config.scheduleSlotsUrl) return;
+    try {
+      const response = await fetch(config.scheduleSlotsUrl, { method: "GET" });
+      const text = await response.text();
+      const data = JSON.parse(text);
+      if (!data?.ok || !Array.isArray(data.slots)) return;
+      const map = new Map();
+      data.slots.forEach((row) => {
+        if (!row?.date || !row?.start) return;
+        if (!map.has(row.date)) map.set(row.date, new Set());
+        map.get(row.date).add(row.start);
+      });
+      if (!map.size) return;
+      openByDate = map;
+      const dates = [...map.keys()].sort();
+      minDate = dates[0];
+      maxDate = dates[dates.length - 1];
+      applyDateBounds();
+      for (let n = 1; n <= DATE_COUNT; n++) refreshSlotOptions(n);
+      const tip = surveyPanel.querySelector(".tiny");
+      if (tip) {
+        tip.textContent =
+          "現地調査をご希望の方は、ご都合のよい日時を3つまで選べます（第1希望だけでも大丈夫です）。空きのある枠だけ表示しています。希望に合わない場合は、こちらからご連絡して調整します。";
+      }
+    } catch (_) {
+      // 固定枠のままにする
+    }
+  }
+  loadScheduleSlots();
 
   // 本番のときだけ、仮の文言を実際の案内に直す
   if (isLive) {
