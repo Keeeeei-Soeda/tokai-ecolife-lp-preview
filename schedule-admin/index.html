@@ -319,21 +319,41 @@
         <div class="grid two">
           <div class="card">
             <h2>追加</h2>
-            <div class="field"><label>日付</label><input type="date" value="2026-12-29" /></div>
             <div class="field">
-              <label>種別</label>
-              <select><option>終日休業</option><option>時間ブロック</option></select>
+              <label for="blkDate">日付</label>
+              <input id="blkDate" type="date" />
             </div>
-            <div class="field"><label>メモ</label><input placeholder="年末休業 など" value="年末年始（仮）" /></div>
-            <button class="btn" type="button">追加</button>
+            <div class="field">
+              <label for="blkType">種別</label>
+              <select id="blkType">
+                <option value="allDay" selected>終日休業</option>
+                <option value="time">時間ブロック</option>
+              </select>
+            </div>
+            <div class="field" id="blkTimeRow" style="display:none">
+              <label>時間</label>
+              <div class="row" style="gap:8px">
+                <input id="blkStart" type="time" value="13:00" style="flex:1" />
+                <span style="color:var(--muted)">〜</span>
+                <input id="blkEnd" type="time" value="15:00" style="flex:1" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="blkNote">メモ</label>
+              <input id="blkNote" placeholder="年末休業 など" value="" />
+            </div>
+            <button class="btn" type="button" id="btnAddBlock">追加</button>
+            <p id="blockResult" class="note" style="margin-top:12px">ログイン後に登録済み一覧を読み込みます。</p>
           </div>
           <div class="card">
             <h2>登録済み</h2>
             <table>
-              <tr><th>日付</th><th>内容</th><th></th></tr>
-              <tr><td>2026-12-29</td><td><span class="pill block">終日</span> 年末年始（仮）</td><td><button class="btn ghost" type="button">削除</button></td></tr>
-              <tr><td>2026-12-30</td><td><span class="pill block">終日</span> 年末年始（仮）</td><td><button class="btn ghost" type="button">削除</button></td></tr>
-              <tr><td>2026-12-11</td><td><span class="pill warn">13:00–15:00</span> 社内会議</td><td><button class="btn ghost" type="button">削除</button></td></tr>
+              <thead>
+                <tr><th>日付</th><th>内容</th><th></th></tr>
+              </thead>
+              <tbody id="blocksBody">
+                <tr><td colspan="3" style="color:var(--muted)">ログイン後に読み込みます</td></tr>
+              </tbody>
             </table>
           </div>
         </div>
@@ -567,6 +587,12 @@
       if (name === "schAdminSaveSettings") {
         return schApi("admin-save-settings", { payload: args[1] || {} });
       }
+      if (name === "schAdminAddBlock") {
+        return schApi("admin-add-block", { payload: args[1] || {} });
+      }
+      if (name === "schAdminDeleteBlock") {
+        return schApi("admin-delete-block", { id: args[1] });
+      }
       return Promise.reject(new Error("未対応API: " + name));
     }
 
@@ -693,9 +719,90 @@
       }
       fillHoldForm(data);
       fillSettingsForm(data.settings || {});
+      renderBlocks(data.blocks || []);
       renderHolds(data);
       return data;
     }
+
+    function renderBlocks(blocks) {
+      var body = document.getElementById("blocksBody");
+      blocks = (blocks || []).slice().sort(function (a, b) {
+        return String(a.date).localeCompare(String(b.date));
+      });
+      if (!blocks.length) {
+        body.innerHTML = '<tr><td colspan="3" style="color:var(--muted)">まだありません</td></tr>';
+        return;
+      }
+      body.innerHTML = blocks.map(function (b) {
+        var label = b.allDay
+          ? '<span class="pill block">終日</span> ' + (b.note || "終日休業")
+          : '<span class="pill warn">' + (b.start || "") + "–" + (b.end || "") + "</span> " + (b.note || "時間ブロック");
+        return "<tr><td>" + (b.date || "") + "</td><td>" + label +
+          '</td><td><button class="btn ghost" type="button" data-del-block="' + (b.id || "") + '">削除</button></td></tr>';
+      }).join("");
+    }
+
+    document.getElementById("blkType").addEventListener("change", function () {
+      document.getElementById("blkTimeRow").style.display =
+        document.getElementById("blkType").value === "time" ? "block" : "none";
+    });
+
+    (function initBlkDate() {
+      var el = document.getElementById("blkDate");
+      if (!el.value) {
+        var d = new Date();
+        d.setDate(d.getDate() + 1);
+        el.value = d.toISOString().slice(0, 10);
+      }
+    })();
+
+    document.getElementById("btnAddBlock").addEventListener("click", async function () {
+      var result = document.getElementById("blockResult");
+      if (!window.SCH.pin) {
+        result.textContent = "先にログインしてください";
+        return;
+      }
+      var type = document.getElementById("blkType").value;
+      var payload = {
+        date: document.getElementById("blkDate").value,
+        allDay: type !== "time",
+        type: type,
+        start: document.getElementById("blkStart").value,
+        end: document.getElementById("blkEnd").value,
+        note: document.getElementById("blkNote").value
+      };
+      if (!payload.date) {
+        result.textContent = "日付を入力してください";
+        return;
+      }
+      result.textContent = "追加中…";
+      try {
+        var res = await schRun("schAdminAddBlock", [window.SCH.pin, payload]);
+        renderBlocks(res.blocks || []);
+        result.textContent = "追加しました。空き枠APIにも反映されます。";
+        document.getElementById("blkNote").value = "";
+        await schLiveBootstrap();
+      } catch (err) {
+        result.textContent = "失敗: " + (err && err.message ? err.message : String(err));
+      }
+    });
+
+    document.getElementById("blocksBody").addEventListener("click", async function (e) {
+      var btn = e.target.closest("[data-del-block]");
+      if (!btn || !window.SCH.pin) return;
+      var id = btn.getAttribute("data-del-block");
+      if (!id) return;
+      var result = document.getElementById("blockResult");
+      result.textContent = "削除中…";
+      try {
+        var res = await schRun("schAdminDeleteBlock", [window.SCH.pin, id]);
+        renderBlocks(res.blocks || []);
+        result.textContent = "削除しました。";
+        await schLiveBootstrap();
+      } catch (err) {
+        result.textContent = "失敗: " + (err && err.message ? err.message : String(err));
+      }
+    });
 
     document.getElementById("btnSaveSettings").addEventListener("click", async function () {
       var result = document.getElementById("settingsResult");
