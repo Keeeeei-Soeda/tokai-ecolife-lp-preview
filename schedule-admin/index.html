@@ -238,11 +238,12 @@
             <h2>いまの受付ルール</h2>
             <table>
               <tr><th>項目</th><th>値</th></tr>
-              <tr><td>受付時間</td><td>9:00〜18:00</td></tr>
-              <tr><td>枠の長さ</td><td>30分</td></tr>
-              <tr><td>受付可能期間</td><td>本日から1か月</td></tr>
-              <tr><td>最短予約</td><td>2日前まで</td></tr>
-              <tr><td>土日祝</td><td>平日と同じ（受付する）</td></tr>
+              <tr><td>受付時間</td><td id="homeOpenClose">10:00〜18:00</td></tr>
+              <tr><td>枠の長さ</td><td id="homeSlot">30分</td></tr>
+              <tr><td>受付可能期間</td><td id="homeMonths">本日から1か月</td></tr>
+              <tr><td>最短予約</td><td id="homeMinDays">2日前まで</td></tr>
+              <tr><td>土日祝</td><td id="homeWeekends">平日と同じ（受付する）</td></tr>
+              <tr><td>昼休み</td><td id="homeLunch">なし</td></tr>
             </table>
           </div>
           <div class="card">
@@ -260,27 +261,44 @@
         <p class="lead">ここを変えると、LPフォームの選択肢に反映されます（開発者のコード修正は不要）。</p>
         <div class="card">
           <div class="grid form">
-            <div class="field"><label>受付開始</label><input type="time" value="09:00" /></div>
-            <div class="field"><label>受付終了</label><input type="time" value="18:00" /></div>
+            <div class="field"><label for="setOpen">受付開始</label><input id="setOpen" type="time" value="10:00" /></div>
+            <div class="field"><label for="setClose">受付終了</label><input id="setClose" type="time" value="18:00" /></div>
             <div class="field">
-              <label>枠の長さ</label>
-              <select><option selected>30分</option><option>60分</option></select>
+              <label for="setSlot">枠の長さ</label>
+              <select id="setSlot">
+                <option value="30" selected>30分</option>
+                <option value="60">60分</option>
+              </select>
             </div>
             <div class="field">
-              <label>何日先まで受付</label>
-              <select><option selected>1か月</option><option>2か月</option><option>3か月</option></select>
+              <label for="setMonths">何日先まで受付</label>
+              <select id="setMonths">
+                <option value="1" selected>1か月</option>
+                <option value="2">2か月</option>
+                <option value="3">3か月</option>
+              </select>
             </div>
             <div class="field">
-              <label>最短何日前まで</label>
-              <select><option>当日可</option><option selected>2日前まで</option><option>3日前まで</option></select>
+              <label for="setMinDays">最短何日前まで</label>
+              <select id="setMinDays">
+                <option value="0">当日可</option>
+                <option value="2" selected>2日前まで</option>
+                <option value="3">3日前まで</option>
+              </select>
             </div>
             <div class="field">
-              <label>土日祝の受付</label>
-              <select><option selected>平日と同じ（受付する）</option><option>受け付けない</option></select>
+              <label for="setWeekends">土日祝の受付</label>
+              <select id="setWeekends">
+                <option value="true" selected>平日と同じ（受付する）</option>
+                <option value="false">受け付けない</option>
+              </select>
             </div>
             <div class="field">
-              <label>昼休みブロック</label>
-              <select><option selected>なし</option><option>12:00〜13:00</option></select>
+              <label for="setLunch">昼休みブロック</label>
+              <select id="setLunch">
+                <option value="" selected>なし</option>
+                <option value="12:00-13:00">12:00〜13:00</option>
+              </select>
             </div>
             <div class="field">
               <label>第1〜第3希望の上限</label>
@@ -288,10 +306,9 @@
             </div>
           </div>
           <div class="row" style="margin-top:8px">
-            <button class="btn" type="button">保存する</button>
-            <button class="btn secondary" type="button">プレビューで確認</button>
+            <button class="btn" type="button" id="btnSaveSettings">保存する</button>
           </div>
-          <p class="note">保存しても、このモックでは反映しません。実装時は設定API → LPフォーム／受け取り側検証までつなぎます。</p>
+          <p id="settingsResult" class="note" style="margin-top:12px">ログイン後に現在の設定を読み込みます。保存するとシートとLP空き枠APIに反映されます。</p>
         </div>
       </section>
 
@@ -547,7 +564,63 @@
           open: !!args[3]
         });
       }
+      if (name === "schAdminSaveSettings") {
+        return schApi("admin-save-settings", { payload: args[1] || {} });
+      }
       return Promise.reject(new Error("未対応API: " + name));
+    }
+
+    function hourToTime(h) {
+      var n = Number(h);
+      if (isNaN(n)) n = 10;
+      return (n < 10 ? "0" : "") + n + ":00";
+    }
+
+    function timeToHour(t) {
+      var m = String(t || "").match(/^(\d{1,2})/);
+      return m ? Number(m[1]) : 10;
+    }
+
+    function fillSettingsForm(settings) {
+      settings = settings || {};
+      document.getElementById("setOpen").value = hourToTime(settings.openHour);
+      document.getElementById("setClose").value = hourToTime(settings.closeHour);
+      document.getElementById("setSlot").value = String(settings.slotMinutes || 30);
+      document.getElementById("setMonths").value = String(settings.maxMonthsAhead || 1);
+      document.getElementById("setMinDays").value = String(
+        settings.minDaysAhead == null ? 2 : settings.minDaysAhead
+      );
+      document.getElementById("setWeekends").value = settings.weekendsOpen === false ? "false" : "true";
+      document.getElementById("setLunch").value = settings.lunchBlock || "";
+      var homeOpen = document.getElementById("homeOpenClose");
+      if (homeOpen) {
+        homeOpen.textContent = (settings.openHour || 10) + ":00〜" + (settings.closeHour || 18) + ":00";
+      }
+      var homeSlot = document.getElementById("homeSlot");
+      if (homeSlot) homeSlot.textContent = (settings.slotMinutes || 30) + "分";
+      var homeMonths = document.getElementById("homeMonths");
+      if (homeMonths) homeMonths.textContent = "本日から" + (settings.maxMonthsAhead || 1) + "か月";
+      var homeMin = document.getElementById("homeMinDays");
+      if (homeMin) {
+        var md = Number(settings.minDaysAhead);
+        homeMin.textContent = md === 0 ? "当日可" : md + "日前まで";
+      }
+      var homeW = document.getElementById("homeWeekends");
+      if (homeW) homeW.textContent = settings.weekendsOpen === false ? "受け付けない" : "平日と同じ（受付する）";
+      var homeL = document.getElementById("homeLunch");
+      if (homeL) homeL.textContent = settings.lunchBlock ? String(settings.lunchBlock).replace("-", "〜") : "なし";
+    }
+
+    function readSettingsForm() {
+      return {
+        openHour: timeToHour(document.getElementById("setOpen").value),
+        closeHour: timeToHour(document.getElementById("setClose").value),
+        slotMinutes: Number(document.getElementById("setSlot").value) || 30,
+        maxMonthsAhead: Number(document.getElementById("setMonths").value) || 1,
+        minDaysAhead: Number(document.getElementById("setMinDays").value),
+        weekendsOpen: document.getElementById("setWeekends").value === "true",
+        lunchBlock: document.getElementById("setLunch").value || ""
+      };
     }
 
     function staffNameById(id) {
@@ -619,9 +692,27 @@
           " 名 ／ メール送信なし";
       }
       fillHoldForm(data);
+      fillSettingsForm(data.settings || {});
       renderHolds(data);
       return data;
     }
+
+    document.getElementById("btnSaveSettings").addEventListener("click", async function () {
+      var result = document.getElementById("settingsResult");
+      if (!window.SCH.pin) {
+        result.textContent = "先にログインしてください";
+        return;
+      }
+      result.textContent = "保存中…";
+      try {
+        var res = await schRun("schAdminSaveSettings", [window.SCH.pin, readSettingsForm()]);
+        fillSettingsForm(res.settings || {});
+        result.textContent = "保存しました。LPの空き枠APIにも反映されます（メール送信なし）。";
+        await schLiveBootstrap();
+      } catch (err) {
+        result.textContent = "失敗: " + (err && err.message ? err.message : String(err));
+      }
+    });
 
     document.getElementById("btnLogin").addEventListener("click", async function () {
       loginError.style.display = "none";
