@@ -183,16 +183,16 @@
   <!-- LOGIN -->
   <div id="login" class="login-wrap">
     <div class="login-card">
-      <div class="mock-badge" id="envBadge">Live</div>
+      <div class="mock-badge" id="envBadge">DEMO</div>
       <h1 style="margin-top:14px">予定管理画面</h1>
-      <p>現地調査の受付設定と Googleカレンダー連携用の社内ツールです。管理PINで入ります（お客様へのメール送信はしません）。</p>
-      <div class="field" style="margin:16px 0 10px;text-align:left">
+      <p>現地調査の受付設定と Googleカレンダー連携用の社内ツールです（デモ公開中・PINなし／メール送信なし）。</p>
+      <div class="field" style="margin:16px 0 10px;text-align:left;display:none">
         <label for="pinInput">管理PIN</label>
         <input id="pinInput" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="6桁PIN" />
       </div>
       <p id="loginError" class="note" style="color:#b42318;display:none;margin:0 0 10px"></p>
-      <button class="btn" type="button" id="btnLogin" style="width:100%">ログイン</button>
-      <p class="note" style="margin-top:16px">PINは Apps Script のスクリプトプロパティ <code>SCHEDULE_ADMIN_PIN</code> です。</p>
+      <button class="btn" type="button" id="btnLogin" style="width:100%">デモを開く</button>
+      <p class="note" style="margin-top:16px">デモ用に一時公開しています。終了後はPIN認証に戻します。</p>
     </div>
   </div>
 
@@ -821,15 +821,18 @@
       }
     });
 
-    document.getElementById("btnLogin").addEventListener("click", async function () {
+    window.SCH.demoOpen = true; // デモ公開中（PIN不要）
+
+    async function enterApp() {
       loginError.style.display = "none";
-      var pin = String(document.getElementById("pinInput").value || "").trim();
-      if (!pin) {
+      window.SCH.pin = window.SCH.demoOpen
+        ? "demo"
+        : String(document.getElementById("pinInput").value || "").trim();
+      if (!window.SCH.demoOpen && !window.SCH.pin) {
         loginError.textContent = "PINを入力してください";
         loginError.style.display = "block";
         return;
       }
-      window.SCH.pin = pin;
       try {
         await schLiveBootstrap();
         login.classList.add("hidden");
@@ -838,6 +841,10 @@
         loginError.textContent = err && err.message ? err.message : String(err);
         loginError.style.display = "block";
       }
+    }
+
+    document.getElementById("btnLogin").addEventListener("click", function () {
+      enterApp();
     });
 
     document.getElementById("btnLogout").addEventListener("click", function () {
@@ -851,6 +858,11 @@
     document.getElementById("pinInput").addEventListener("keydown", function (e) {
       if (e.key === "Enter") document.getElementById("btnLogin").click();
     });
+
+    // デモ時は自動で入る
+    if (window.SCH.demoOpen) {
+      enterApp();
+    }
 
     document.getElementById("weekGrid").addEventListener("click", function (e) {
       if (!window.SCH.hasGas || !window.SCH.pin) return;
