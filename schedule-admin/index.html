@@ -136,19 +136,62 @@
       padding: 12px 16px; font: inherit; font-weight: 600; cursor: pointer;
     }
 
+    /* Calendar layout: month + week */
+    .cal-layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .cal-layout { grid-template-columns: 1fr; }
+    }
+    .month-panel { padding: 14px; }
+    .month-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+    }
+    .month-head strong { font-size: .95rem; }
+    .month-nav { display: flex; gap: 4px; }
+    .month-nav button {
+      border: 1px solid var(--line); background: #fff; border-radius: 8px;
+      width: 30px; height: 30px; cursor: pointer; font: inherit;
+    }
+    .month-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center;
+    }
+    .month-grid .dow {
+      font-size: .65rem; color: var(--muted); font-weight: 600; padding: 4px 0;
+    }
+    .month-grid .day {
+      border: 0; background: transparent; border-radius: 8px; padding: 6px 0 8px;
+      font: inherit; font-size: .78rem; cursor: pointer; position: relative; color: var(--ink);
+    }
+    .month-grid .day.muted { color: #b0b8b2; }
+    .month-grid .day.today { font-weight: 700; box-shadow: inset 0 0 0 1px rgba(31,107,69,.35); }
+    .month-grid .day.selected { background: rgba(31,107,69,.14); font-weight: 700; }
+    .month-grid .day .dot {
+      display: block; width: 5px; height: 5px; border-radius: 50%; margin: 2px auto 0;
+      background: transparent;
+    }
+    .month-grid .day.has-open .dot { background: var(--green); }
+    .month-grid .day.has-block .dot { background: var(--block); }
+    .month-note { margin-top: 10px; font-size: .75rem; color: var(--muted); line-height: 1.45; }
+
     /* Calendar week */
     .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; }
     .week {
-      display: grid; grid-template-columns: 56px repeat(5, 1fr); gap: 4px;
-      overflow-x: auto;
+      display: grid; grid-template-columns: 48px repeat(5, 1fr); gap: 3px;
+      overflow-x: auto; max-height: 62vh; overflow-y: auto;
     }
+    .week.weekend-on { grid-template-columns: 48px repeat(7, 1fr); }
     .week .h {
-      font-size: .75rem; color: var(--muted); text-align: center; padding: 6px 0; font-weight: 600;
+      font-size: .72rem; color: var(--muted); text-align: center; padding: 6px 0; font-weight: 600;
+      position: sticky; top: 0; background: var(--card); z-index: 1;
     }
-    .slot-lab { font-size: .7rem; color: var(--muted); padding-top: 8px; }
+    .slot-lab { font-size: .65rem; color: var(--muted); padding-top: 4px; }
     .cell {
-      min-height: 42px; border-radius: 10px; border: 1px solid transparent;
-      background: rgba(31,107,69,.05); font-size: .68rem; padding: 4px 6px; line-height: 1.3;
+      min-height: 28px; border-radius: 8px; border: 1px solid transparent;
+      background: rgba(31,107,69,.05); font-size: .62rem; padding: 3px 4px; line-height: 1.25;
       cursor: pointer; user-select: none;
     }
     .cell.open { background: rgba(31,107,69,.1); border-color: rgba(31,107,69,.22); color: var(--green-deep); }
@@ -362,61 +405,43 @@
       <!-- CALENDAR -->
       <section class="view" id="view-calendar">
         <h1>カレンダー</h1>
-        <p class="lead">空き枠をクリックすると「受付可 ⇔ 受付不可」を切り替えできます。GCalの予定がある枠・確定枠は自動で不可です。</p>
-        <div class="card">
-          <div class="mode-bar">
-            <strong>編集モード：</strong>
-            <span class="pill ok">空き枠クリックで受付可／不可</span>
-            <span style="color:var(--muted);font-size:.82rem">（モック：空の枠と「手動オフ」の枠だけ反応します）</span>
-          </div>
-          <div class="cal-head">
-            <strong>2026年12月8日週</strong>
-            <div class="row">
-              <button class="btn secondary" type="button">前週</button>
-              <button class="btn secondary" type="button">今日</button>
-              <button class="btn secondary" type="button">翌週</button>
+        <p class="lead">30分枠で表示します。空き枠をクリックすると「受付可 ⇔ 受付不可」を切り替えできます。左側の月表示から日付を選べます。</p>
+        <div class="cal-layout">
+          <div class="card month-panel">
+            <div class="month-head">
+              <strong id="monthTitle">2026年12月</strong>
+              <div class="month-nav">
+                <button type="button" id="btnMonthPrev" aria-label="前月">‹</button>
+                <button type="button" id="btnMonthNext" aria-label="翌月">›</button>
+              </div>
             </div>
+            <div class="month-grid" id="monthGrid"></div>
+            <p class="month-note">緑点＝空きあり／赤点＝終日休業など。日付クリックでその週を表示します。</p>
           </div>
-          <div class="week" id="weekGrid">
-            <div></div>
-            <div class="h">月 8</div><div class="h">火 9</div><div class="h">水 10</div><div class="h">木 11</div><div class="h">金 12</div>
-
-            <div class="slot-lab">09:00</div>
-            <div class="cell open" data-toggle="1" data-date="2026-12-08" data-start="09:00" title="クリックで受付不可に">受付可</div>
-            <div class="cell busy">GCal<br>移動</div>
-            <div class="cell hope">希望<br>山田</div>
-            <div class="cell open" data-toggle="1" data-date="2026-12-11" data-start="09:00" title="クリックで受付不可に">受付可</div>
-            <div class="cell done">確定<br>佐藤</div>
-
-            <div class="slot-lab">10:00</div>
-            <div class="cell open" data-toggle="1" data-date="2026-12-08" data-start="10:00">受付可</div>
-            <div class="cell open" data-toggle="1" data-date="2026-12-09" data-start="10:00">受付可</div>
-            <div class="cell open" data-toggle="1" data-date="2026-12-10" data-start="10:00">受付可</div>
-            <div class="cell off" data-toggle="1" data-date="2026-12-11" data-start="10:00" title="クリックで受付可に戻す">手動オフ</div>
-            <div class="cell open" data-toggle="1" data-date="2026-12-12" data-start="10:00">受付可</div>
-
-            <div class="slot-lab">13:00</div>
-            <div class="cell busy">GCal<br>打合せ</div>
-            <div class="cell open" data-toggle="1" data-date="2026-12-09" data-start="13:00">受付可</div>
-            <div class="cell hope">希望<br>鈴木</div>
-            <div class="cell off" data-toggle="1" data-date="2026-12-11" data-start="13:00">手動オフ</div>
-            <div class="cell open" data-toggle="1" data-date="2026-12-12" data-start="13:00">受付可</div>
-
-            <div class="slot-lab">15:00</div>
-            <div class="cell open" data-toggle="1" data-date="2026-12-08" data-start="15:00">受付可</div>
-            <div class="cell done">仮<br>高橋</div>
-            <div class="cell open" data-toggle="1" data-date="2026-12-10" data-start="15:00">受付可</div>
-            <div class="cell open" data-toggle="1" data-date="2026-12-11" data-start="15:00">受付可</div>
-            <div class="cell busy">GCal<br>現場</div>
+          <div class="card">
+            <div class="mode-bar">
+              <strong>編集モード：</strong>
+              <span class="pill ok">空き枠クリックで受付可／不可</span>
+              <span style="color:var(--muted);font-size:.82rem">受付設定の枠長（いま30分）で表示</span>
+            </div>
+            <div class="cal-head">
+              <strong id="weekTitle">週表示</strong>
+              <div class="row">
+                <button class="btn secondary" type="button" id="btnWeekPrev">前週</button>
+                <button class="btn secondary" type="button" id="btnWeekToday">今日</button>
+                <button class="btn secondary" type="button" id="btnWeekNext">翌週</button>
+              </div>
+            </div>
+            <div class="week" id="weekGrid"></div>
+            <div class="legend">
+              <span><i style="background:rgba(31,107,69,.45)"></i>受付可（クリックで不可）</span>
+              <span><i style="background:rgba(138,59,59,.45)"></i>手動オフ（クリックで可）</span>
+              <span><i style="background:rgba(47,93,140,.5)"></i>Google予定／空きなし</span>
+              <span><i style="background:rgba(31,107,69,.55)"></i>仮／確定</span>
+              <span><i style="background:rgba(93,107,98,.35)"></i>範囲外・休日</span>
+            </div>
+            <p class="note">LPフォームには「受付可」の枠だけ出ます。終日オフは「休業日」タブからも登録できます。</p>
           </div>
-          <div class="legend">
-            <span><i style="background:rgba(31,107,69,.45)"></i>受付可（クリックで不可）</span>
-            <span><i style="background:rgba(138,59,59,.45)"></i>手動オフ（クリックで可）</span>
-            <span><i style="background:rgba(47,93,140,.5)"></i>Google予定（自動不可）</span>
-            <span><i style="background:rgba(196,92,38,.55)"></i>お客様の希望</span>
-            <span><i style="background:rgba(31,107,69,.55)"></i>仮／確定</span>
-          </div>
-          <p class="note">LPフォームには「受付可」の枠だけ出ます。終日オフは「休業日」タブ、またはその日の枠をまとめてオフにする想定です。</p>
         </div>
       </section>
 
@@ -523,24 +548,8 @@
       });
     });
 
-    document.getElementById("weekGrid").addEventListener("click", (e) => {
-      const cell = e.target.closest(".cell[data-toggle]");
-      if (!cell) return;
-      if (cell.classList.contains("open")) {
-        cell.classList.remove("open");
-        cell.classList.add("off");
-        cell.textContent = "手動オフ";
-        cell.title = "クリックで受付可に戻す";
-      } else if (cell.classList.contains("off")) {
-        cell.classList.remove("off");
-        cell.classList.add("open");
-        cell.textContent = "受付可";
-        cell.title = "クリックで受付不可に";
-      }
-    });
-
     // GAS は HTTP API のみ（GitHub Pages / どの Google アカウントでも安定）
-    window.SCH = window.SCH || { pin: "", bootstrap: null };
+    window.SCH = window.SCH || { pin: "", bootstrap: null, cal: {} };
     window.SCH.apiBase =
       "https://script.google.com/macros/s/AKfycbwvBy1heDxfWYudyc-VtXMximm_9E0_SKENPSzqfI9C0M6cGnf-yJJPnCkZ3x_ZioLx/exec";
     window.SCH.hasGas = true;
@@ -573,7 +582,13 @@
 
     function schRun(name, args) {
       args = args || [];
-      if (name === "schAdminBootstrap") return schApi("admin-bootstrap");
+      if (name === "schAdminBootstrap") {
+        var bootOpts = args[1] || {};
+        var bootExtra = {};
+        if (bootOpts.from) bootExtra.from = bootOpts.from;
+        if (bootOpts.days) bootExtra.days = bootOpts.days;
+        return schApi("admin-bootstrap", bootExtra);
+      }
       if (name === "schAdminCreateHold") {
         return schApi("admin-create-hold", { payload: args[1] || {} });
       }
@@ -703,8 +718,226 @@
       }).join("");
     }
 
+    function schPad2(n) {
+      return (n < 10 ? "0" : "") + n;
+    }
+
+    function schTodayText() {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Tokyo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).format(new Date());
+    }
+
+    function schParseYmd(t) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(t || ""));
+      if (!m) return null;
+      return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+    }
+
+    function schYmd(y, m, d) {
+      return y + "-" + schPad2(m) + "-" + schPad2(d);
+    }
+
+    function schAddDays(dateText, days) {
+      var p = schParseYmd(dateText);
+      if (!p) return null;
+      var dt = new Date(Date.UTC(p.y, p.m - 1, p.d + days));
+      return schYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+    }
+
+    function schWeekday(dateText) {
+      var p = schParseYmd(dateText);
+      if (!p) return 0;
+      return new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay();
+    }
+
+    function schMondayOf(dateText) {
+      var wd = schWeekday(dateText);
+      return schAddDays(dateText, wd === 0 ? -6 : 1 - wd);
+    }
+
+    function schYm(dateText) {
+      return String(dateText || "").slice(0, 7);
+    }
+
+    function schAddMonthsYm(ym, delta) {
+      var parts = String(ym || "").split("-");
+      var y = Number(parts[0]);
+      var m = Number(parts[1]) + delta;
+      while (m < 1) { m += 12; y -= 1; }
+      while (m > 12) { m -= 12; y += 1; }
+      return y + "-" + schPad2(m);
+    }
+
+    function schBuildTimes(settings) {
+      settings = settings || {};
+      var openM = Number(settings.openHour) * 60;
+      var closeM = Number(settings.closeHour) * 60;
+      var step = Number(settings.slotMinutes) || 30;
+      if (isNaN(openM)) openM = 10 * 60;
+      if (isNaN(closeM)) closeM = 18 * 60;
+      var lunch = null;
+      var lb = String(settings.lunchBlock || "").trim();
+      var lm = /^(\d{1,2}:\d{2})\s*[-–〜~]\s*(\d{1,2}:\d{2})$/.exec(lb);
+      if (lm) {
+        var a = lm[1].split(":");
+        var b = lm[2].split(":");
+        lunch = { start: Number(a[0]) * 60 + Number(a[1]), end: Number(b[0]) * 60 + Number(b[1]) };
+      }
+      function tt(min) {
+        return schPad2(Math.floor(min / 60)) + ":" + schPad2(min % 60);
+      }
+      var slots = [];
+      for (var m = openM; m + step <= closeM; m += step) {
+        if (lunch && m < lunch.end && m + step > lunch.start) continue;
+        slots.push({ start: tt(m), label: tt(m) + "〜" + tt(m + step) });
+      }
+      return slots;
+    }
+
+    function schEnsureCalState(data) {
+      window.SCH.cal = window.SCH.cal || {};
+      var today = (data && data.today) || schTodayText();
+      if (!window.SCH.cal.weekStart) {
+        window.SCH.cal.weekStart = schMondayOf(today);
+      }
+      if (!window.SCH.cal.monthYm) {
+        window.SCH.cal.monthYm = schYm(window.SCH.cal.weekStart);
+      }
+    }
+
+    function schBootstrapOpts() {
+      schEnsureCalState(window.SCH.bootstrap);
+      var weekStart = window.SCH.cal.weekStart;
+      var monthStart = (window.SCH.cal.monthYm || schYm(weekStart)) + "-01";
+      var from = schAddDays(monthStart, -6);
+      if (weekStart && weekStart < from) from = weekStart;
+      return { from: from, days: 49 };
+    }
+
+    function schCellHtml(s, date, start) {
+      if (!s) {
+        return '<div class="cell" style="opacity:.35;cursor:default" title="範囲外">—</div>';
+      }
+      if (s.open) {
+        return '<div class="cell open" data-toggle="1" data-date="' + date +
+          '" data-start="' + start + '" title="クリックで受付不可に">受付可</div>';
+      }
+      var reason = s.reason || "";
+      if (reason === "manual") {
+        return '<div class="cell off" data-toggle="1" data-date="' + date +
+          '" data-start="' + start + '" title="クリックで受付可に戻す">手動オフ</div>';
+      }
+      if (reason === "hold") {
+        return '<div class="cell done" title="仮押さえ">仮</div>';
+      }
+      if (reason === "confirmed") {
+        return '<div class="cell done" title="確定">確定</div>';
+      }
+      if (reason === "weekend") {
+        return '<div class="cell" style="opacity:.4;cursor:default" title="土日">休</div>';
+      }
+      if (reason === "all_busy") {
+        return '<div class="cell busy" title="Google予定など">予定あり</div>';
+      }
+      return '<div class="cell busy" title="' + reason + '">不可</div>';
+    }
+
+    function renderWeekGrid(data) {
+      data = data || {};
+      var settings = data.settings || {};
+      var weekends = settings.weekendsOpen !== false;
+      var weekStart = window.SCH.cal.weekStart;
+      var nDays = weekends ? 7 : 5;
+      var days = [];
+      var i;
+      for (i = 0; i < nDays; i++) days.push(schAddDays(weekStart, i));
+      var weekEnd = days[days.length - 1];
+      var p0 = schParseYmd(weekStart);
+      var p1 = schParseYmd(weekEnd);
+      var titleEl = document.getElementById("weekTitle");
+      if (titleEl && p0 && p1) {
+        titleEl.textContent = p0.m + "/" + p0.d + "〜" + p1.m + "/" + p1.d +
+          "（" + (Number(settings.slotMinutes) || 30) + "分枠）";
+      }
+      var grid = document.getElementById("weekGrid");
+      if (!grid) return;
+      grid.classList.toggle("weekend-on", weekends);
+      var byKey = {};
+      (data.week || []).forEach(function (s) {
+        byKey[s.date + "|" + s.start] = s;
+      });
+      var DOW = ["日", "月", "火", "水", "木", "金", "土"];
+      var html = ['<div class="h"></div>'];
+      days.forEach(function (d) {
+        var p = schParseYmd(d);
+        html.push('<div class="h">' + DOW[schWeekday(d)] + "<br>" + p.m + "/" + p.d + "</div>");
+      });
+      schBuildTimes(settings).forEach(function (t) {
+        html.push('<div class="slot-lab">' + t.start + "</div>");
+        days.forEach(function (d) {
+          html.push(schCellHtml(byKey[d + "|" + t.start], d, t.start));
+        });
+      });
+      grid.innerHTML = html.join("");
+    }
+
+    function renderMonthPanel(data) {
+      data = data || {};
+      var ym = window.SCH.cal.monthYm;
+      var parts = String(ym || "").split("-");
+      var y = Number(parts[0]);
+      var mo = Number(parts[1]);
+      var title = document.getElementById("monthTitle");
+      if (title) title.textContent = y + "年" + mo + "月";
+      var openDays = {};
+      (data.week || []).forEach(function (s) {
+        if (s.open) openDays[s.date] = true;
+      });
+      var blockDays = {};
+      (data.blocks || []).forEach(function (b) {
+        if (b && b.allDay && b.date) blockDays[b.date] = true;
+      });
+      var weekStart = window.SCH.cal.weekStart;
+      var weekends = !(data.settings && data.settings.weekendsOpen === false);
+      var weekEnd = schAddDays(weekStart, weekends ? 6 : 4);
+      var today = data.today || schTodayText();
+      var first = ym + "-01";
+      var gridStart = schAddDays(first, -schWeekday(first));
+      var html = ["日", "月", "火", "水", "木", "金", "土"].map(function (d) {
+        return '<div class="dow">' + d + "</div>";
+      });
+      var i;
+      for (i = 0; i < 42; i++) {
+        var d = schAddDays(gridStart, i);
+        var p = schParseYmd(d);
+        var cls = ["day"];
+        if (p.m !== mo) cls.push("muted");
+        if (d === today) cls.push("today");
+        if (d >= weekStart && d <= weekEnd) cls.push("selected");
+        if (openDays[d]) cls.push("has-open");
+        if (blockDays[d]) cls.push("has-block");
+        html.push(
+          '<button type="button" class="' + cls.join(" ") + '" data-month-day="' + d + '">' +
+          p.d + '<span class="dot"></span></button>'
+        );
+      }
+      var monthGrid = document.getElementById("monthGrid");
+      if (monthGrid) monthGrid.innerHTML = html.join("");
+    }
+
+    function renderCalendar(data) {
+      schEnsureCalState(data);
+      renderMonthPanel(data);
+      renderWeekGrid(data);
+    }
+
     async function schLiveBootstrap() {
-      var data = await schRun("schAdminBootstrap", [window.SCH.pin]);
+      schEnsureCalState(window.SCH.bootstrap);
+      var data = await schRun("schAdminBootstrap", [window.SCH.pin, schBootstrapOpts()]);
       window.SCH.bootstrap = data;
       var badge = document.getElementById("envBadge");
       if (badge) badge.textContent = "Live " + (data.build || "");
@@ -721,6 +954,7 @@
       fillSettingsForm(data.settings || {});
       renderBlocks(data.blocks || []);
       renderHolds(data);
+      renderCalendar(data);
       return data;
     }
 
@@ -864,12 +1098,73 @@
       enterApp();
     }
 
-    document.getElementById("weekGrid").addEventListener("click", function (e) {
+    document.getElementById("weekGrid").addEventListener("click", async function (e) {
       if (!window.SCH.hasGas || !window.SCH.pin) return;
       var cell = e.target.closest(".cell[data-toggle]");
       if (!cell || !cell.dataset.date) return;
-      var open = cell.classList.contains("open");
-      schRun("schAdminToggleSlot", [window.SCH.pin, cell.dataset.date, cell.dataset.start, open]).catch(console.warn);
+      var wantOpen = !cell.classList.contains("open");
+      if (wantOpen) {
+        cell.classList.remove("off");
+        cell.classList.add("open");
+        cell.textContent = "受付可";
+        cell.title = "クリックで受付不可に";
+      } else {
+        cell.classList.remove("open");
+        cell.classList.add("off");
+        cell.textContent = "手動オフ";
+        cell.title = "クリックで受付可に戻す";
+      }
+      try {
+        await schRun("schAdminToggleSlot", [
+          window.SCH.pin,
+          cell.dataset.date,
+          cell.dataset.start,
+          wantOpen
+        ]);
+        await schLiveBootstrap();
+      } catch (err) {
+        console.warn(err);
+        await schLiveBootstrap();
+      }
+    });
+
+    document.getElementById("btnWeekPrev").addEventListener("click", async function () {
+      schEnsureCalState(window.SCH.bootstrap);
+      window.SCH.cal.weekStart = schAddDays(window.SCH.cal.weekStart, -7);
+      window.SCH.cal.monthYm = schYm(window.SCH.cal.weekStart);
+      try { await schLiveBootstrap(); } catch (err) { console.warn(err); }
+    });
+    document.getElementById("btnWeekNext").addEventListener("click", async function () {
+      schEnsureCalState(window.SCH.bootstrap);
+      window.SCH.cal.weekStart = schAddDays(window.SCH.cal.weekStart, 7);
+      window.SCH.cal.monthYm = schYm(window.SCH.cal.weekStart);
+      try { await schLiveBootstrap(); } catch (err) { console.warn(err); }
+    });
+    document.getElementById("btnWeekToday").addEventListener("click", async function () {
+      var today = (window.SCH.bootstrap && window.SCH.bootstrap.today) || schTodayText();
+      window.SCH.cal.weekStart = schMondayOf(today);
+      window.SCH.cal.monthYm = schYm(today);
+      try { await schLiveBootstrap(); } catch (err) { console.warn(err); }
+    });
+    document.getElementById("btnMonthPrev").addEventListener("click", async function () {
+      schEnsureCalState(window.SCH.bootstrap);
+      window.SCH.cal.monthYm = schAddMonthsYm(window.SCH.cal.monthYm, -1);
+      window.SCH.cal.weekStart = schMondayOf(window.SCH.cal.monthYm + "-01");
+      try { await schLiveBootstrap(); } catch (err) { console.warn(err); }
+    });
+    document.getElementById("btnMonthNext").addEventListener("click", async function () {
+      schEnsureCalState(window.SCH.bootstrap);
+      window.SCH.cal.monthYm = schAddMonthsYm(window.SCH.cal.monthYm, 1);
+      window.SCH.cal.weekStart = schMondayOf(window.SCH.cal.monthYm + "-01");
+      try { await schLiveBootstrap(); } catch (err) { console.warn(err); }
+    });
+    document.getElementById("monthGrid").addEventListener("click", async function (e) {
+      var btn = e.target.closest("[data-month-day]");
+      if (!btn) return;
+      var d = btn.getAttribute("data-month-day");
+      window.SCH.cal.weekStart = schMondayOf(d);
+      window.SCH.cal.monthYm = schYm(d);
+      try { await schLiveBootstrap(); } catch (err) { console.warn(err); }
     });
 
     document.getElementById("btnCreateHold").addEventListener("click", async function () {
