@@ -419,7 +419,7 @@
       <!-- CALENDAR -->
       <section class="view" id="view-calendar">
         <h1>カレンダー</h1>
-        <p class="lead">30分枠で表示します。空き枠をクリックすると「受付可 ⇔ 受付不可」を切り替えできます。左側の月表示から日付を選べます。</p>
+        <p class="lead">受付設定の枠長で表示します。空き枠をクリックすると「受付可 ⇔ 受付不可」を切り替えできます。左側の月表示から日付を選べます。</p>
         <div class="cal-layout">
           <div class="card month-panel">
             <div class="month-head">
@@ -436,7 +436,7 @@
             <div class="mode-bar">
               <strong>編集モード：</strong>
               <span class="pill ok">空き枠クリックで受付可／不可</span>
-              <span style="color:var(--muted);font-size:.82rem">受付設定の枠長（いま30分）で表示</span>
+              <span id="calSlotNote" style="color:var(--muted);font-size:.82rem">受付設定の枠長で表示</span>
             </div>
             <div class="cal-head">
               <strong id="weekTitle">週表示</strong>
@@ -927,11 +927,14 @@
       var weekEnd = days[days.length - 1];
       var p0 = schParseYmd(weekStart);
       var p1 = schParseYmd(weekEnd);
+      var slotMin = Number(settings.slotMinutes) || 30;
       var titleEl = document.getElementById("weekTitle");
       if (titleEl && p0 && p1) {
         titleEl.textContent = p0.m + "/" + p0.d + "〜" + p1.m + "/" + p1.d +
-          "（" + (Number(settings.slotMinutes) || 30) + "分枠）";
+          "（" + slotMin + "分枠）";
       }
+      var slotNote = document.getElementById("calSlotNote");
+      if (slotNote) slotNote.textContent = "受付設定の枠長（いま" + slotMin + "分）で表示";
       var grid = document.getElementById("weekGrid");
       if (!grid) return;
       grid.classList.toggle("weekend-on", weekends);
