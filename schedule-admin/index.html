@@ -219,6 +219,19 @@
       margin-top: 18px; padding: 12px 14px; border-radius: 12px;
       background: rgba(28,42,34,.04); color: var(--muted); font-size: .85rem; line-height: 1.55;
     }
+    .tpl-layout { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 900px) { .tpl-layout { grid-template-columns: 1fr; } }
+    .tpl-list { display: flex; flex-direction: column; gap: 6px; }
+    .tpl-list button {
+      text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 12px;
+      padding: 10px 12px; font: inherit; cursor: pointer; color: var(--ink);
+    }
+    .tpl-list button.active { border-color: var(--green); background: rgba(31,107,69,.1); font-weight: 600; }
+    textarea { min-height: 220px; resize: vertical; line-height: 1.55; }
+    .tpl-preview {
+      white-space: pre-wrap; background: #fff; border: 1px solid var(--line);
+      border-radius: 12px; padding: 12px; font-size: .9rem; line-height: 1.55; min-height: 120px;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -253,6 +266,7 @@
         <button type="button" data-view="holidays">休業日</button>
         <button type="button" data-view="calendar">カレンダー</button>
         <button type="button" data-view="inq">問い合わせ</button>
+        <button type="button" data-view="reply">返信文</button>
         <button type="button" data-view="staff">担当者</button>
       </nav>
       <button class="btn secondary" type="button" id="btnLogout">ログアウト</button>
@@ -445,6 +459,55 @@
         </div>
       </section>
 
+      <!-- REPLY TEMPLATES -->
+      <section class="view" id="view-reply">
+        <h1>返信文（定型）</h1>
+        <p class="lead">お客様への連絡文を選んで編集し、コピーして使います。メールの自動送信はしません。{{お客様名}} などの差し込みは、下の欄に入れるとプレビューに反映されます。</p>
+        <div class="tpl-layout">
+          <div class="card">
+            <h2>定型一覧</h2>
+            <div class="tpl-list" id="tplList"></div>
+            <button class="btn secondary" type="button" id="btnTplNew" style="margin-top:12px;width:100%">新しい定型</button>
+          </div>
+          <div class="card">
+            <div class="grid form">
+              <div class="field">
+                <label for="tplFillName">お客様名</label>
+                <input id="tplFillName" placeholder="山田" />
+              </div>
+              <div class="field">
+                <label for="tplFillWhen">希望日時</label>
+                <input id="tplFillWhen" placeholder="12/22（火）10:00" />
+              </div>
+              <div class="field">
+                <label for="tplFillStaff">担当</label>
+                <input id="tplFillStaff" placeholder="藤野" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="tplName">定型名</label>
+              <input id="tplName" />
+            </div>
+            <div class="field">
+              <label for="tplSubject">件名</label>
+              <input id="tplSubject" />
+            </div>
+            <div class="field">
+              <label for="tplBody">本文</label>
+              <textarea id="tplBody"></textarea>
+            </div>
+            <div class="row">
+              <button class="btn" type="button" id="btnTplSave">保存する</button>
+              <button class="btn secondary" type="button" id="btnTplCopy">件名＋本文をコピー</button>
+              <button class="btn ghost" type="button" id="btnTplDelete">削除</button>
+            </div>
+            <p id="tplResult" class="note" style="margin-top:12px">ログイン後に定型を読み込みます。</p>
+            <h2 style="margin-top:18px">プレビュー</h2>
+            <div class="tpl-preview" id="tplPreview"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- STAFF FUTURE -->
       <section class="view" id="view-staff">
         <h1>担当者別カレンダー</h1>
@@ -607,6 +670,12 @@
       }
       if (name === "schAdminDeleteBlock") {
         return schApi("admin-delete-block", { id: args[1] });
+      }
+      if (name === "schAdminSaveTemplate") {
+        return schApi("admin-save-template", { payload: args[1] || {} });
+      }
+      if (name === "schAdminDeleteTemplate") {
+        return schApi("admin-delete-template", { id: args[1] });
       }
       return Promise.reject(new Error("未対応API: " + name));
     }
@@ -955,6 +1024,7 @@
       renderBlocks(data.blocks || []);
       renderHolds(data);
       renderCalendar(data);
+      renderTemplates(data.templates || []);
       return data;
     }
 
@@ -1165,6 +1235,144 @@
       window.SCH.cal.weekStart = schMondayOf(d);
       window.SCH.cal.monthYm = schYm(d);
       try { await schLiveBootstrap(); } catch (err) { console.warn(err); }
+    });
+
+    function schFillTemplate(text) {
+      var name = document.getElementById("tplFillName").value || "{{お客様名}}";
+      var when = document.getElementById("tplFillWhen").value || "{{希望日時}}";
+      var staff = document.getElementById("tplFillStaff").value || "{{担当}}";
+      return String(text || "")
+        .replace(/\{\{お客様名\}\}/g, name)
+        .replace(/\{\{希望日時\}\}/g, when)
+        .replace(/\{\{担当\}\}/g, staff);
+    }
+
+    function schCurrentTemplateId() {
+      return window.SCH.tplId || "";
+    }
+
+    function schReadTemplateForm() {
+      return {
+        id: schCurrentTemplateId(),
+        name: document.getElementById("tplName").value,
+        subject: document.getElementById("tplSubject").value,
+        body: document.getElementById("tplBody").value
+      };
+    }
+
+    function schShowTemplate(t) {
+      t = t || { id: "", name: "", subject: "", body: "" };
+      window.SCH.tplId = t.id || "";
+      document.getElementById("tplName").value = t.name || "";
+      document.getElementById("tplSubject").value = t.subject || "";
+      document.getElementById("tplBody").value = t.body || "";
+      document.querySelectorAll("#tplList button").forEach(function (btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-tpl-id") === (t.id || ""));
+      });
+      schRefreshTemplatePreview();
+    }
+
+    function schRefreshTemplatePreview() {
+      var subject = schFillTemplate(document.getElementById("tplSubject").value);
+      var body = schFillTemplate(document.getElementById("tplBody").value);
+      document.getElementById("tplPreview").textContent =
+        (subject ? "件名: " + subject + "\n\n" : "") + body;
+    }
+
+    function renderTemplates(list) {
+      list = list || [];
+      window.SCH.templates = list;
+      var box = document.getElementById("tplList");
+      if (!box) return;
+      if (!list.length) {
+        box.innerHTML = '<p class="note" style="margin:0">定型がありません</p>';
+        return;
+      }
+      box.innerHTML = list.map(function (t) {
+        var label = String(t.name || "（無題）")
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return '<button type="button" data-tpl-id="' + String(t.id || "").replace(/"/g, "") + '">' +
+          label + "</button>";
+      }).join("");
+      var keep = list.filter(function (t) { return t.id === window.SCH.tplId; })[0];
+      schShowTemplate(keep || list[0]);
+      var result = document.getElementById("tplResult");
+      if (result && result.textContent.indexOf("ログイン後") === 0) {
+        result.textContent = "定型を選び、必要なら直して保存できます。送信はコピーして人が行います。";
+      }
+    }
+
+    document.getElementById("tplList").addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-tpl-id]");
+      if (!btn) return;
+      var id = btn.getAttribute("data-tpl-id");
+      var t = (window.SCH.templates || []).filter(function (x) { return x.id === id; })[0];
+      if (t) schShowTemplate(t);
+    });
+    ["tplFillName", "tplFillWhen", "tplFillStaff", "tplName", "tplSubject", "tplBody"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", schRefreshTemplatePreview);
+    });
+    document.getElementById("btnTplNew").addEventListener("click", function () {
+      schShowTemplate({
+        id: "",
+        name: "新しい定型",
+        subject: "【東海エコライフ】",
+        body: "{{お客様名}} 様\n\n"
+      });
+      document.getElementById("tplResult").textContent = "新規作成です。保存すると一覧に追加されます。";
+    });
+    document.getElementById("btnTplSave").addEventListener("click", async function () {
+      var result = document.getElementById("tplResult");
+      if (!window.SCH.pin) {
+        result.textContent = "先にログインしてください";
+        return;
+      }
+      result.textContent = "保存中…";
+      try {
+        var prevIds = (window.SCH.templates || []).map(function (t) { return t.id; });
+        var form = schReadTemplateForm();
+        var res = await schRun("schAdminSaveTemplate", [window.SCH.pin, form]);
+        var saved = (res.templates || []).filter(function (t) { return t.id === form.id; })[0];
+        if (!saved) {
+          saved = (res.templates || []).filter(function (t) { return prevIds.indexOf(t.id) < 0; }).pop();
+        }
+        if (saved) window.SCH.tplId = saved.id;
+        renderTemplates(res.templates || []);
+        result.textContent = "保存しました。自動送信はしません。";
+      } catch (err) {
+        result.textContent = "失敗: " + (err && err.message ? err.message : String(err));
+      }
+    });
+    document.getElementById("btnTplDelete").addEventListener("click", async function () {
+      var result = document.getElementById("tplResult");
+      var id = schCurrentTemplateId();
+      if (!id) {
+        result.textContent = "未保存の新規は削除不要です。一覧から別の定型を選んでください。";
+        return;
+      }
+      if (!window.SCH.pin) {
+        result.textContent = "先にログインしてください";
+        return;
+      }
+      result.textContent = "削除中…";
+      try {
+        var res = await schRun("schAdminDeleteTemplate", [window.SCH.pin, id]);
+        window.SCH.tplId = "";
+        renderTemplates(res.templates || []);
+        result.textContent = "削除しました。";
+      } catch (err) {
+        result.textContent = "失敗: " + (err && err.message ? err.message : String(err));
+      }
+    });
+    document.getElementById("btnTplCopy").addEventListener("click", async function () {
+      var result = document.getElementById("tplResult");
+      var text = document.getElementById("tplPreview").textContent || "";
+      try {
+        await navigator.clipboard.writeText(text);
+        result.textContent = "コピーしました。メールやLINEへ貼り付けて送ってください。";
+      } catch (err) {
+        result.textContent = "コピーできませんでした。プレビューを選択してコピーしてください。";
+      }
     });
 
     document.getElementById("btnCreateHold").addEventListener("click", async function () {
